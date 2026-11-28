@@ -6,6 +6,7 @@ import {
   getAllServicesFromDB,
   toggleUpdateServiceinDB,
   updateServiceInDB,
+  updateServiceStatusInDB,
 } from "./service.service.js";
 
 export const getServices = async (req, res) => {
@@ -96,6 +97,44 @@ export const toggleUpdateStatus = async (req, res) => {
     res.status(500).json({
       success: false,
       message: error.message || "Failed to update service",
+    });
+  }
+};
+
+export const updateServiceStatus = async (req, res) => {
+  try {
+    const { id } = req.params;
+    const { status } = req.body;
+
+    if (!ObjectId.isValid(id)) {
+      return res
+        .status(400)
+        .json({ success: false, message: "Invalid service ID" });
+    }
+
+    if (!status) {
+      return res
+        .status(400)
+        .json({ success: false, message: "Status is required" });
+    }
+
+    const result = await updateServiceStatusInDB(id, status);
+
+    if (result.matchedCount === 0) {
+      return res
+        .status(404)
+        .json({ success: false, message: "Service not found" });
+    }
+
+    res.status(200).json({
+      success: true,
+      message: "Service status updated",
+      data: result,
+    });
+  } catch (error) {
+    res.status(500).json({
+      success: false,
+      message: error.message || "Failed to update service status",
     });
   }
 };

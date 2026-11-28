@@ -39,6 +39,14 @@ export const toggleUpdateServiceinDB = async (id, isActive) => {
     return result
 }
 
+export const updateServiceStatusInDB = async (id, status) => {
+    const db = getDB()
+    return await db.collection("services").updateOne(
+        { _id: new ObjectId(id) },
+        { $set: { status, updatedAt: new Date() } }
+    )
+}
+
 export const deleteServiceFormDB = async (id) => {
 const db = getDB()
 return await db.collection("services").deleteOne({_id: new ObjectId(id)})
