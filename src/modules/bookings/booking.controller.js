@@ -7,8 +7,8 @@ import {
 
 export const getBookings = async (req, res) => {
   try {
-    const { customerId } = req.query;
-    const bookings = await getBookingsFromDB(customerId);
+    const { customerId, vendorId } = req.query;
+    const bookings = await getBookingsFromDB({ customerId, vendorId });
     res.status(200).json({ success: true, data: bookings });
   } catch (error) {
     res

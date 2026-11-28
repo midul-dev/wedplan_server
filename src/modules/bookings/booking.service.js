@@ -1,12 +1,16 @@
 import { ObjectId } from "mongodb";
 import { getDB } from "../../config/db.js";
 
-export const getBookingsFromDB = async (customerId) => {
+export const getBookingsFromDB = async ({ customerId, vendorId } = {}) => {
   const db = getDB();
   const query = {};
 
   if (customerId) {
     query.customerId = customerId;
+  }
+
+  if (vendorId) {
+    query.vendorId = vendorId;
   }
 
   return await db
