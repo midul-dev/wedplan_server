@@ -1,0 +1,35 @@
+import { ObjectId } from "mongodb";
+import { getDB } from "../../config/db.js";
+
+export const getBookingsFromDB = async (customerId) => {
+  const db = getDB();
+  const query = {};
+
+  if (customerId) {
+    query.customerId = customerId;
+  }
+
+  return await db
+    .collection("bookings")
+    .find(query)
+    .sort({ createdAt: -1 })
+    .toArray();
+};
+
+export const createBookingInDB = async (bookingData) => {
+  const db = getDB();
+  const payload = {
+    ...bookingData,
+    status: "pending",
+    createdAt: new Date(),
+  };
+  return await db.collection("bookings").insertOne(payload);
+};
+
+export const updateBookingStatusInDB = async (id, status) => {
+  const db = getDB();
+  return await db.collection("bookings").updateOne(
+    { _id: new ObjectId(id) },
+    { $set: { status, updatedAt: new Date() } }
+  );
+};

@@ -113,7 +113,7 @@ try {
 
     res.status(200).json({
       success: true,
-      message: "Service availability updated",
+      message: "Service deleted",
       data: result,
     });
 } catch (error) {
