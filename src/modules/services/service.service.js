@@ -2,7 +2,16 @@ import { ObjectId } from "mongodb"
 import { getDB } from "../../config/db.js"
 
 
-export const getAllServicesFromDB = async (vendorId, isActive, status, limit) => {
+export const getAllServicesFromDB = async ({
+    vendorId,
+    isActive,
+    status,
+    limit,
+    search,
+    category,
+    location,
+    sortBy,
+} = {}) => {
     const db = getDB()
     const query = {}
 
@@ -15,7 +24,30 @@ export const getAllServicesFromDB = async (vendorId, isActive, status, limit) =>
     if(status){
         query.status = status
     }
-    const cursor = db.collection("services").find(query)
+    if(category && category !== "all"){
+        query.category = category
+    }
+    if(location && location !== "all"){
+        query.location = { $regex: location.trim(), $options: "i" }
+    }
+    if(search && search.trim()){
+        const keyword = search.trim()
+        query.$or = [
+            { title: { $regex: keyword, $options: "i" } },
+            { vendorName: { $regex: keyword, $options: "i" } },
+            { location: { $regex: keyword, $options: "i" } },
+            { description: { $regex: keyword, $options: "i" } },
+        ]
+    }
+
+    const sortOptions =
+        sortBy === "price-asc"
+            ? { price: 1 }
+            : sortBy === "price-desc"
+            ? { price: -1 }
+            : { createdAt: -1 }
+
+    const cursor = db.collection("services").find(query).sort(sortOptions)
     if(limit){
         cursor.limit(Number(limit))
     }
