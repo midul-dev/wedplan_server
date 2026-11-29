@@ -11,7 +11,16 @@ import {
 
 export const getServices = async (req, res) => {
   try {
-    const { vendorId, isActive, status, limit, search, category, location, sortBy } = req.query;
+    const {
+      vendorId,
+      isActive,
+      status,
+      limit,
+      search,
+      category,
+      location,
+      sortBy,
+    } = req.query;
     const parsedLimit =
       limit !== undefined && Number(limit) > 0 ? Number(limit) : undefined;
     const services = await getAllServicesFromDB({
@@ -30,56 +39,121 @@ export const getServices = async (req, res) => {
   }
 };
 
-
 export const createService = async (req, res, next) => {
   try {
-    const result = await createServiceInDB(req.body);
+    const { title, category, price, location, description } = req.body;
+    if (
+      !title?.trim() ||
+      !category?.trim() ||
+      !location?.trim() ||
+      !description?.trim() ||
+      price === undefined ||
+      Number.isNaN(Number(price)) ||
+      Number(price) < 0
+    ) {
+      return res.status(400).json({
+        success: false,
+        message:
+          "Title, category, valid price, location, and description are required",
+      });
+    }
+
+    const payload = {
+      ...req.body,
+      price: Number(price),
+      vendorId: req.user.id,
+      vendorEmail: req.body.vendorEmail || req.user.email,
+    };
+    const result = await createServiceInDB(payload);
     res.status(201).json({ success: true, data: result });
   } catch (error) {
     next(error);
   }
 };
 
-
 export const detailService = async (req, res) => {
-  const {id} = req.params
-  const service = await detailServiceFromDB(id)
-  if (!service) {
-      return res.status(404).json({ success: false, message: "Service not found" });
+  try {
+    const { id } = req.params;
+    if (!ObjectId.isValid(id)) {
+      return res
+        .status(400)
+        .json({ success: false, message: "Invalid service ID" });
+    }
+    const service = await detailServiceFromDB(id);
+    if (!service) {
+      return res
+        .status(404)
+        .json({ success: false, message: "Service not found" });
     }
 
     res.status(200).json({
       success: true,
       data: service,
     });
-}
-
+  } catch (error) {
+    res.status(500).json({
+      success: false,
+      message: error.message || "Failed to fetch service details",
+    });
+  }
+};
 
 export const updatedService = async (req, res) => {
- try {
-   const { id } = req.params;
-  const updatedService = req.body;
-  const result = await updateServiceInDB(id, updatedService);
+  try {
+    const { id } = req.params;
+    if (!ObjectId.isValid(id)) {
+      return res
+        .status(400)
+        .json({ success: false, message: "Invalid service ID" });
+    }
 
-  if (result.matchedCount === 0) {
-    return res
-      .status(404)
-      .json({ success: false, message: "Service not found" });
-  }
+    const existing = await detailServiceFromDB(id);
+    if (!existing) {
+      return res
+        .status(404)
+        .json({ success: false, message: "Service not found" });
+    }
 
-  res.status(200).json({
-    success: true,
-    message: "Service availability updated",
-    data: result,
-  });
- } catch (error) {
-  res.status(500).json({
+    if (req.user?.role !== "admin" && existing.vendorId !== req.user?.id) {
+      return res.status(403).json({
+        success: false,
+        message: "Forbidden: You can only edit your own services",
+      });
+    }
+
+    const allowedFields = {};
+    const editableKeys = [
+      "title",
+      "category",
+      "price",
+      "priceUnit",
+      "location",
+      "capacity",
+      "description",
+      "image",
+      "featuredImage",
+      "images",
+    ];
+    for (const key of editableKeys) {
+      if (req.body[key] !== undefined) {
+        allowedFields[key] = req.body[key];
+      }
+    }
+
+    const result = await updateServiceInDB(id, allowedFields);
+
+    res.status(200).json({
+      success: true,
+      message: "Service updated",
+      data: result,
+    });
+  } catch (error) {
+    res.status(500).json({
       success: false,
       message: error.message || "Failed to update service",
     });
- }
+  }
 };
-
 
 export const toggleUpdateStatus = async (req, res) => {
   try {
@@ -91,13 +165,21 @@ export const toggleUpdateStatus = async (req, res) => {
         .json({ success: false, message: "Invalid service ID" });
     }
 
-    const result = await toggleUpdateServiceinDB(id, Boolean(isActive));
-
-    if (result.matchedCount === 0) {
+    const existing = await detailServiceFromDB(id);
+    if (!existing) {
       return res
         .status(404)
         .json({ success: false, message: "Service not found" });
     }
+
+    if (req.user?.role !== "admin" && existing.vendorId !== req.user?.id) {
+      return res.status(403).json({
+        success: false,
+        message: "Forbidden: You can only update your own services",
+      });
+    }
+
+    const result = await toggleUpdateServiceinDB(id, Boolean(isActive));
 
     res.status(200).json({
       success: true,
@@ -151,26 +233,39 @@ export const updateServiceStatus = async (req, res) => {
 };
 
 export const deleteService = async (req, res) => {
-try {
-   const {id} = req.params
- const result = await deleteServiceFormDB(id)
+  try {
+    const { id } = req.params;
+    if (!ObjectId.isValid(id)) {
+      return res
+        .status(400)
+        .json({ success: false, message: "Invalid service ID" });
+    }
 
- if(result.deletedCount === 0){
-  return res
+    const existing = await detailServiceFromDB(id);
+    if (!existing) {
+      return res
         .status(404)
         .json({ success: false, message: "Service not found" });
     }
+
+    if (req.user?.role !== "admin" && existing.vendorId !== req.user?.id) {
+      return res.status(403).json({
+        success: false,
+        message: "Forbidden: You can only delete your own services",
+      });
+    }
+
+    const result = await deleteServiceFormDB(id);
 
     res.status(200).json({
       success: true,
       message: "Service deleted",
       data: result,
     });
-} catch (error) {
-  res.status(500).json({
+  } catch (error) {
+    res.status(500).json({
       success: false,
-      message: error.message || "Failed to update service",
+      message: error.message || "Failed to delete service",
     });
-}
- }
-
+  }
+};

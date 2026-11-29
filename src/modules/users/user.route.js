@@ -5,7 +5,7 @@ import { verifyAuth, verifyRole } from "../../middlewares/auth.middleware.js";
 const router = express.Router();
 
 router.get("/", verifyAuth, verifyRole("admin"), getUsers);
-router.post("/", createUser);
-router.patch("/:id", updateUser);
+router.post("/", verifyAuth, verifyRole("admin"), createUser);
+router.patch("/:id", verifyAuth, updateUser);
 
 export default router;

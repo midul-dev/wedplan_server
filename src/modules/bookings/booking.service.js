@@ -20,6 +20,25 @@ export const getBookingsFromDB = async ({ customerId, vendorId } = {}) => {
     .toArray();
 };
 
+export const getBookingByIdFromDB = async (id) => {
+  const db = getDB();
+  return await db.collection("bookings").findOne({ _id: new ObjectId(id) });
+};
+
+export const findActiveBookingDuplicate = async ({
+  customerId,
+  serviceId,
+  eventDate,
+}) => {
+  const db = getDB();
+  return await db.collection("bookings").findOne({
+    customerId,
+    serviceId,
+    eventDate,
+    status: { $nin: ["cancelled", "rejected"] },
+  });
+};
+
 export const createBookingInDB = async (bookingData) => {
   const db = getDB();
   const payload = {

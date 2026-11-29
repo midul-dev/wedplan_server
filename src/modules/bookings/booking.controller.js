@@ -1,14 +1,26 @@
 import { ObjectId } from "mongodb";
 import {
   createBookingInDB,
+  findActiveBookingDuplicate,
+  getBookingByIdFromDB,
   getBookingsFromDB,
   updateBookingStatusInDB,
 } from "./booking.service.js";
+import { detailServiceFromDB } from "../services/service.service.js";
 
 export const getBookings = async (req, res) => {
   try {
+    const role = req.user?.role;
     const { customerId, vendorId } = req.query;
-    const bookings = await getBookingsFromDB({ customerId, vendorId });
+
+    const filter =
+      role === "admin"
+        ? { customerId, vendorId }
+        : role === "vendor"
+        ? { vendorId: req.user.id }
+        : { customerId: req.user.id };
+
+    const bookings = await getBookingsFromDB(filter);
     res.status(200).json({ success: true, data: bookings });
   } catch (error) {
     res
@@ -19,7 +31,67 @@ export const getBookings = async (req, res) => {
 
 export const createBooking = async (req, res) => {
   try {
-    const bookingData = req.body;
+    const { serviceId, eventDate, eventLocation, guestCount, specialNotes } =
+      req.body;
+
+    if (!serviceId || !ObjectId.isValid(serviceId)) {
+      return res
+        .status(400)
+        .json({ success: false, message: "Invalid service ID" });
+    }
+
+    if (!eventDate || !String(eventLocation || "").trim()) {
+      return res.status(400).json({
+        success: false,
+        message: "Event date and location are required",
+      });
+    }
+
+    const service = await detailServiceFromDB(serviceId);
+    if (!service || service.status !== "approved" || service.isActive === false) {
+      return res
+        .status(404)
+        .json({ success: false, message: "Service is not available for booking" });
+    }
+
+    const existingBooking = await findActiveBookingDuplicate({
+      customerId: req.user.id,
+      serviceId: String(service._id),
+      eventDate,
+    });
+
+    if (existingBooking) {
+      return res.status(409).json({
+        success: false,
+        message:
+          "You already have an active booking request for this service on this date",
+      });
+    }
+
+    const serviceImage =
+      service.featuredImage ||
+      service.image ||
+      (Array.isArray(service.images) ? service.images[0] : service.images) ||
+      "";
+
+    const bookingData = {
+      serviceId: String(service._id),
+      serviceName: service.title,
+      serviceCategory: service.category,
+      serviceImage,
+      vendorId: service.vendorId,
+      vendorName: service.vendorName,
+      vendorEmail: service.vendorEmail,
+      customerId: req.user.id,
+      customerName: req.body.customerName || req.user.email,
+      customerEmail: req.user.email,
+      eventDate,
+      eventLocation,
+      guestCount: guestCount ? Number(guestCount) : undefined,
+      totalAmount: Number(service.price) || 0,
+      specialNotes,
+    };
+
     const result = await createBookingInDB(bookingData);
 
     res.status(201).json({
@@ -52,13 +124,40 @@ export const updateBookingStatus = async (req, res) => {
         .json({ success: false, message: "Status is required" });
     }
 
-    const result = await updateBookingStatusInDB(id, status);
-
-    if (result.matchedCount === 0) {
+    const existing = await getBookingByIdFromDB(id);
+    if (!existing) {
       return res
         .status(404)
         .json({ success: false, message: "Booking not found" });
     }
+
+    const role = req.user?.role;
+    if (role === "customer") {
+      if (existing.customerId !== req.user.id || status !== "cancelled") {
+        return res.status(403).json({
+          success: false,
+          message: "Forbidden: Customers can only cancel their own bookings",
+        });
+      }
+    } else if (role === "vendor") {
+      if (
+        existing.vendorId !== req.user.id ||
+        !["accepted", "rejected"].includes(status)
+      ) {
+        return res.status(403).json({
+          success: false,
+          message:
+            "Forbidden: Vendors can only accept or reject their own bookings",
+        });
+      }
+    } else if (role !== "admin") {
+      return res.status(403).json({
+        success: false,
+        message: "Forbidden",
+      });
+    }
+
+    const result = await updateBookingStatusInDB(id, status);
 
     res.status(200).json({
       success: true,

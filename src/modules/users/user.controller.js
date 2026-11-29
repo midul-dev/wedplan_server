@@ -28,9 +28,28 @@ export const updateUser = async (req, res) => {
     const { id } = req.params;
     const { role, isBlocked, name, image, avatarUrl, businessName } = req.body;
 
+    const isAdmin = req.user?.role === "admin";
+    const isSelf = req.user?.id === id;
+
+    if (!isAdmin && !isSelf) {
+      return res.status(403).json({
+        success: false,
+        message: "Forbidden: You can only update your own profile",
+      });
+    }
+
     const updateData = {};
-    if (role !== undefined) updateData.role = role;
-    if (isBlocked !== undefined) updateData.isBlocked = Boolean(isBlocked);
+
+    if (isAdmin) {
+      if (role !== undefined) updateData.role = role;
+      if (isBlocked !== undefined) updateData.isBlocked = Boolean(isBlocked);
+    } else if (role !== undefined || isBlocked !== undefined) {
+      return res.status(403).json({
+        success: false,
+        message: "Forbidden: Only admins can change role or block status",
+      });
+    }
+
     if (name !== undefined) updateData.name = name;
     if (image !== undefined) updateData.image = image;
     if (avatarUrl !== undefined) updateData.avatarUrl = avatarUrl;
