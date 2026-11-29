@@ -25,11 +25,15 @@ export const createUser = async (req, res) => {
 export const updateUser = async (req, res) => {
   try {
     const { id } = req.params;
-    const { role, isBlocked } = req.body;
+    const { role, isBlocked, name, image, avatarUrl, businessName } = req.body;
 
     const updateData = {};
     if (role !== undefined) updateData.role = role;
     if (isBlocked !== undefined) updateData.isBlocked = Boolean(isBlocked);
+    if (name !== undefined) updateData.name = name;
+    if (image !== undefined) updateData.image = image;
+    if (avatarUrl !== undefined) updateData.avatarUrl = avatarUrl;
+    if (businessName !== undefined) updateData.businessName = businessName;
 
     if (Object.keys(updateData).length === 0) {
       return res
