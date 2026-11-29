@@ -6,7 +6,8 @@ import {
 
 export const getUsers = async (req, res) => {
   try {
-    const users = await getAllUsersFromDB();
+    const { role, search } = req.query;
+    const users = await getAllUsersFromDB({ role, search });
     res.status(200).json({ success: true, data: users });
   } catch (error) {
     res.status(500).json({ success: false, message: error.message });

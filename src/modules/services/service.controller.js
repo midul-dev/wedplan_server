@@ -11,8 +11,10 @@ import {
 
 export const getServices = async (req, res) => {
   try {
-    const { vendorId, isActive } = req.query;
-    const services = await getAllServicesFromDB(vendorId, isActive);
+    const { vendorId, isActive, status, limit } = req.query;
+    const parsedLimit =
+    limit !== undefined && Number(limit) > 0 ? Number(limit) : undefined;
+    const services = await getAllServicesFromDB(vendorId, isActive, status, parsedLimit);
     res.status(200).json({ success: true, data: services });
   } catch (error) {
     res.status(500).json({ success: false, message: error.message });

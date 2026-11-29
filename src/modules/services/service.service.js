@@ -2,7 +2,7 @@ import { ObjectId } from "mongodb"
 import { getDB } from "../../config/db.js"
 
 
-export const getAllServicesFromDB = async (vendorId, isActive) => {
+export const getAllServicesFromDB = async (vendorId, isActive, status, limit) => {
     const db = getDB()
     const query = {}
 
@@ -10,10 +10,17 @@ export const getAllServicesFromDB = async (vendorId, isActive) => {
         query.vendorId = vendorId
     }
     if(isActive !== undefined){
-        query.isActive = isActive === "true"
+        query.isActive = String(isActive) === "true"
+    }
+    if(status){
+        query.status = status
+    }
+    const cursor = db.collection("services").find(query)
+    if(limit){
+        cursor.limit(Number(limit))
     }
 
-    const result = await db.collection("services").find(query).toArray()
+    const result = await cursor.toArray()
     return result
 }
 

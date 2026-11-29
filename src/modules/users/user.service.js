@@ -1,9 +1,23 @@
 import { ObjectId } from "mongodb";
 import { getDB } from "../../config/db.js";
 
-export const getAllUsersFromDB = async () => {
+export const getAllUsersFromDB = async ({ role, search } = {}) => {
   const db = getDB();
-  return await db.collection("user").find().toArray();
+  const query = {};
+
+  if (role && role !== "all") {
+    query.role = role;
+  }
+
+  if (search && search.trim()) {
+    const keyword = search.trim();
+    query.$or = [
+      { name: { $regex: keyword, $options: "i" } },
+      { email: { $regex: keyword, $options: "i" } },
+    ];
+  }
+
+  return await db.collection("user").find(query).toArray();
 };
 
 export const createUserInDB = async (userData) => {

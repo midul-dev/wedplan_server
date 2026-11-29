@@ -11,6 +11,6 @@ router.patch("/:id", verifyAuth, verifyRole("vendor", "admin"), toggleUpdateStat
 router.patch("/:id/status", verifyAuth, verifyRole("admin", "vendor"), updateServiceStatus)
 router.put("/:id", verifyAuth, verifyRole("admin", "vendor"), updatedService)
 router.delete("/:id", verifyAuth, verifyRole("admin", "vendor"), deleteService)
-router.get("/:id", verifyAuth, verifyRole("admin", "vendor", "customer"), detailService)
+router.get("/:id", verifyAuth, detailService)
 
 export const serviceRoutes = router;
