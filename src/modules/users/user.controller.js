@@ -1,4 +1,8 @@
-import { getAllUsersFromDB, createUserInDB } from "./user.service.js";
+import {
+  getAllUsersFromDB,
+  createUserInDB,
+  updateUserInDB,
+} from "./user.service.js";
 
 export const getUsers = async (req, res) => {
   try {
@@ -15,5 +19,41 @@ export const createUser = async (req, res) => {
     res.status(201).json({ success: true, data: result });
   } catch (error) {
     res.status(500).json({ success: false, message: error.message });
+  }
+};
+
+export const updateUser = async (req, res) => {
+  try {
+    const { id } = req.params;
+    const { role, isBlocked } = req.body;
+
+    const updateData = {};
+    if (role !== undefined) updateData.role = role;
+    if (isBlocked !== undefined) updateData.isBlocked = Boolean(isBlocked);
+
+    if (Object.keys(updateData).length === 0) {
+      return res
+        .status(400)
+        .json({ success: false, message: "No valid fields to update" });
+    }
+
+    const result = await updateUserInDB(id, updateData);
+
+    if (result.matchedCount === 0) {
+      return res
+        .status(404)
+        .json({ success: false, message: "User not found" });
+    }
+
+    res.status(200).json({
+      success: true,
+      message: "User updated successfully",
+      data: result,
+    });
+  } catch (error) {
+    res.status(500).json({
+      success: false,
+      message: error.message || "Failed to update user",
+    });
   }
 };
