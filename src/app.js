@@ -6,6 +6,7 @@ import { globalErrorHandler, notFound } from "./middlewares/errorHandler.js";
 import { bookingRoutes } from "./modules/bookings/booking.route.js";
 import { PaymentRoutes } from "./modules/payments/payment.route.js";
 import { PaymentControllers } from "./modules/payments/payment.controller.js";
+import { connectDB } from "./config/db.js";
 
 const app = express();
 
@@ -16,6 +17,16 @@ app.use(
     credentials: true,
   })
 );
+
+// Ensure MongoDB is connected before handling API requests (serverless-safe)
+app.use("/api", async (req, res, next) => {
+  try {
+    await connectDB();
+    next();
+  } catch (error) {
+    next(error);
+  }
+});
 
 app.post(
   "/api/payments/webhook",

@@ -1,22 +1,38 @@
 import { MongoClient } from "mongodb";
 import "dotenv/config";
 
-const client = new MongoClient(process.env.DB_URI);
-/** @type {import("mongodb").Db} */
+let client;
+/** @type {import("mongodb").Db | undefined} */
 let db;
+/** @type {Promise<import("mongodb").Db> | null} */
+let connectPromise = null;
 
 export const connectDB = async () => {
   if (db) return db;
+  if (connectPromise) return connectPromise;
 
-  try {
-    await client.connect();
-    db = client.db("wedplan");
-    console.log("MongoDB Connected!");
-    return db;
-  } catch (error) {
-    console.error("DB Connection Failed:", error);
-    process.exit(1);
+  const uri = process.env.DB_URI;
+  if (!uri) {
+    throw new Error("DB_URI environment variable is missing.");
   }
+
+  connectPromise = (async () => {
+    try {
+      if (!client) {
+        client = new MongoClient(uri);
+      }
+      await client.connect();
+      db = client.db("wedplan");
+      console.log("MongoDB Connected!");
+      return db;
+    } catch (error) {
+      connectPromise = null;
+      console.error("DB Connection Failed:", error);
+      throw error;
+    }
+  })();
+
+  return connectPromise;
 };
 
 export const getDB = () => {
