@@ -4,14 +4,24 @@ import userRoutes from "./modules/users/user.route.js";
 import { serviceRoutes } from "./modules/services/service.route.js";
 import { globalErrorHandler, notFound } from "./middlewares/errorHandler.js";
 import { bookingRoutes } from "./modules/bookings/booking.route.js";
+import { PaymentRoutes } from "./modules/payments/payment.route.js";
+import { PaymentControllers } from "./modules/payments/payment.controller.js";
 
 const app = express();
 
 // Middlewares
 app.use(cors());
-app.use(express.json());
+
+app.post(
+  "/api/payments/webhook",
+  express.raw({ type: "application/json" }),
+  PaymentControllers.handleWebhook
+);
+
+app.use(express.json()); 
 
 // Routes
+app.use("/api/payments", PaymentRoutes);
 app.use("/api/users", userRoutes);
 app.use("/api/service", serviceRoutes)
 app.use("/api/bookings", bookingRoutes)

@@ -1,4 +1,5 @@
 import { ObjectId } from "mongodb";
+import { getDB } from "../../config/db.js";
 import {
   createServiceInDB,
   deleteServiceFormDB,
@@ -56,6 +57,28 @@ export const createService = async (req, res, next) => {
         message:
           "Title, category, valid price, location, and description are required",
       });
+    }
+
+    const db = getDB();
+    const userFilter = ObjectId.isValid(req.user.id)
+      ? { $or: [{ _id: new ObjectId(req.user.id) }, { _id: req.user.id }] }
+      : { _id: req.user.id };
+    const vendorDoc = await db.collection("user").findOne(userFilter);
+    const vendorTier = vendorDoc?.vendorTier === "premium" ? "premium" : "free";
+
+    if (vendorTier === "free") {
+      const existingCount = await db
+        .collection("services")
+        .countDocuments({ vendorId: req.user.id });
+
+      if (existingCount >= 3) {
+        return res.status(403).json({
+          success: false,
+          code: "FREE_LIMIT_REACHED",
+          message:
+            "Free plan vendors can publish up to 3 services. Upgrade to Premium for unlimited listings.",
+        });
+      }
     }
 
     const payload = {
