@@ -54,6 +54,13 @@ export const createBooking = async (req, res) => {
         .json({ success: false, message: "Service is not available for booking" });
     }
 
+    if (service.vendorId === req.user.id) {
+      return res.status(403).json({
+        success: false,
+        message: "Vendors cannot book their own services",
+      });
+    }
+
     const existingBooking = await findActiveBookingDuplicate({
       customerId: req.user.id,
       serviceId: String(service._id),
@@ -132,6 +139,13 @@ export const updateBookingStatus = async (req, res) => {
     }
 
     const role = req.user?.role;
+    if (role !== "admin" && existing.status !== "pending") {
+      return res.status(400).json({
+        success: false,
+        message: "Only pending booking requests can be modified",
+      });
+    }
+
     if (role === "customer") {
       if (existing.customerId !== req.user.id || status !== "cancelled") {
         return res.status(403).json({

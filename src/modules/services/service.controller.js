@@ -67,9 +67,11 @@ export const createService = async (req, res, next) => {
     const vendorTier = vendorDoc?.vendorTier === "premium" ? "premium" : "free";
 
     if (vendorTier === "free") {
-      const existingCount = await db
-        .collection("services")
-        .countDocuments({ vendorId: req.user.id });
+      const existingCount = await db.collection("services").countDocuments({
+        vendorId: req.user.id,
+        isActive: { $ne: false },
+        status: { $ne: "rejected" },
+      });
 
       if (existingCount >= 3) {
         return res.status(403).json({
@@ -228,10 +230,11 @@ export const updateServiceStatus = async (req, res) => {
         .json({ success: false, message: "Invalid service ID" });
     }
 
-    if (!status) {
-      return res
-        .status(400)
-        .json({ success: false, message: "Status is required" });
+    if (!status || !["approved", "pending", "rejected"].includes(status)) {
+      return res.status(400).json({
+        success: false,
+        message: "Status must be approved, pending, or rejected",
+      });
     }
 
     const result = await updateServiceStatusInDB(id, status);

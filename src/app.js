@@ -10,7 +10,12 @@ import { PaymentControllers } from "./modules/payments/payment.controller.js";
 const app = express();
 
 // Middlewares
-app.use(cors());
+app.use(
+  cors({
+    origin: process.env.CLIENT_URL || "http://localhost:3000",
+    credentials: true,
+  })
+);
 
 app.post(
   "/api/payments/webhook",
